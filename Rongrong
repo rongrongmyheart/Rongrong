@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="zh-CN">
+ <head><script>window["__codeletBootstrap__"]=JSON.parse('{"A":"A","B":"20260721-05-536556a"}');</script><script src="/_sdk/e358eac22bd01364.telemetry_sdk.js" integrity="sha512-KPxp3rw4K8Nu9ceWJc3gyM7srgaZxiFWOVbyu260EYzzAqdz10mfo5xyXrCx+wEKtGo77JbtmwXvFLbwrGzwvw=="></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>我们的故事：The Pingpong Trials</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&amp;family=Playfair+Display:wght@700&amp;display=swap" rel="stylesheet">
+  <style>
+        :root {
+            --vh: 1vh;
+        }
+        body { font-family: 'DM Sans', sans-serif; margin: 0; overflow: hidden; }
+        .game-container {
+            width: 100%;
+            height: calc(100 * min(var(--vh, 1vh), 1vh));
+            position: relative;
+            overflow: hidden;
+        }
+        .stage { 
+            position: absolute; inset: 0; 
+            display: none; flex-direction: column;
+            align-items: center; justify-content: center;
+            padding: 1.5rem;
+            transition: opacity 0.6s ease;
+        }
+        .stage.active { display: flex; }
+        .stage-bg {
+            position: absolute; inset: 0;
+            background-size: cover; background-position: center;
+            z-index: 0;
+        }
+        .stage-overlay {
+            position: absolute; inset: 0;
+            z-index: 1;
+        }
+        .stage-content {
+            position: relative; z-index: 2;
+            max-width: 600px; width: 100%;
+            display: flex; flex-direction: column;
+            align-items: center; gap: 1rem;
+        }
+        .dialogue-box {
+            background: rgba(0,0,0,0.85);
+            border: 2px solid rgba(255,182,193,0.6);
+            border-radius: 16px;
+            padding: 1.25rem 1.5rem;
+            width: 100%;
+            min-height: 80px;
+            color: #fff;
+            font-size: 0.95rem;
+            line-height: 1.7;
+            backdrop-filter: blur(8px);
+        }
+        .dialogue-box .speaker {
+            color: #ff9ec4;
+            font-weight: 700;
+            margin-bottom: 0.4rem;
+            font-size: 0.85rem;
+        }
+        .choice-btn {
+            background: linear-gradient(135deg, #ff6b9d, #c44dff);
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            padding: 0.85rem 1.5rem;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+            text-align: left;
+            font-weight: 500;
+        }
+        .choice-btn:hover { transform: scale(1.02); box-shadow: 0 4px 20px rgba(196,77,255,0.4); }
+        .choice-btn:active { transform: scale(0.98); }
+        .choice-btn.secondary {
+            background: linear-gradient(135deg, #4a9eff, #6c5ce7);
+        }
+        .hud {
+            position: fixed; top: 12px; left: 12px; right: 12px;
+            display: flex; justify-content: space-between;
+            z-index: 100; pointer-events: none;
+        }
+        .hud-item {
+            background: rgba(0,0,0,0.7);
+            border-radius: 20px;
+            padding: 6px 14px;
+            font-size: 0.8rem;
+            color: #fff;
+            backdrop-filter: blur(6px);
+        }
+        .love-bar, .idiot-bar {
+            height: 6px; border-radius: 3px;
+            margin-top: 4px; transition: width 0.8s ease;
+        }
+        .love-bar { background: linear-gradient(90deg, #ff6b9d, #ff1493); width: 0%; }
+        .idiot-bar { background: linear-gradient(90deg, #ffa500, #ff4500); width: 0%; }
+        .bar-track { width: 80px; height: 6px; background: rgba(255,255,255,0.2); border-radius: 3px; }
+        @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+        @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+        @keyframes fadeInUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+        @keyframes sparkle { 0%{opacity:0;transform:scale(0)} 50%{opacity:1;transform:scale(1.2)} 100%{opacity:0;transform:scale(0)} }
+        .float-anim { animation: float 3s ease-in-out infinite; }
+        .pulse-anim { animation: pulse 2s ease-in-out infinite; }
+        .fade-in-up { animation: fadeInUp 0.6s ease forwards; }
+        .mirror-item {
+            width: 100px; height: 100px;
+            background: radial-gradient(circle, rgba(255,255,255,0.9), rgba(200,180,255,0.4));
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+            font-size: 2rem;
+            transition: all 0.3s;
+            border: 3px solid rgba(255,255,255,0.5);
+        }
+        .mirror-item:hover { transform: scale(1.1); box-shadow: 0 0 30px rgba(200,150,255,0.6); }
+        .mirror-item.found { background: radial-gradient(circle, #ffd700, #ff6b9d); border-color: #ffd700; }
+        .stamp-piece {
+            width: 70px; height: 70px;
+            background: rgba(255,100,100,0.3);
+            border: 2px dashed #ff6b6b;
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+            font-size: 1.5rem;
+            transition: all 0.3s;
+        }
+        .stamp-piece:hover { background: rgba(255,100,100,0.6); transform: scale(1.05); }
+        .stamp-piece.collected { background: #4ade80; border-color: #22c55e; border-style: solid; }
+        .orb {
+            width: 60px; height: 60px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #fff, #a78bfa);
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+            animation: float 2.5s ease-in-out infinite;
+            box-shadow: 0 0 20px rgba(167,139,250,0.5);
+            transition: all 0.3s;
+        }
+        .orb:hover { transform: scale(1.15); box-shadow: 0 0 40px rgba(167,139,250,0.8); }
+        .orb.collected { background: radial-gradient(circle, #ffd700, #ff6b9d); animation: none; }
+        .word-block {
+            padding: 0.7rem 1.2rem;
+            background: rgba(255,255,255,0.15);
+            border: 2px solid rgba(255,255,255,0.4);
+            border-radius: 10px;
+            cursor: pointer;
+            color: #fff;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        .word-block:hover { background: rgba(255,255,255,0.3); }
+        .word-block.selected { background: linear-gradient(135deg, #ff6b9d, #c44dff); border-color: #ff6b9d; }
+        .key-item {
+            padding: 1rem 1.5rem;
+            background: linear-gradient(135deg, rgba(255,215,0,0.2), rgba(255,107,157,0.2));
+            border: 2px solid rgba(255,215,0,0.6);
+            border-radius: 12px;
+            cursor: pointer;
+            color: #fff;
+            width: 100%;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        .key-item:hover { background: linear-gradient(135deg, rgba(255,215,0,0.4), rgba(255,107,157,0.4)); transform: scale(1.02); }
+        .letter-box {
+            background: rgba(255,248,240,0.95);
+            border-radius: 16px;
+            padding: 2rem;
+            color: #4a3728;
+            line-height: 2;
+            font-size: 0.95rem;
+            max-height: 50vh;
+            overflow-y: auto;
+            border: 2px solid #d4a574;
+        }
+        .particles-container {
+            position: fixed; inset: 0; pointer-events: none; z-index: 1000;
+        }
+        .particle {
+            position: absolute;
+            animation: sparkle 1.5s ease forwards;
+        }
+        .system-alert {
+            background: rgba(0,0,0,0.9);
+            border: 2px solid #4a9eff;
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+            color: #fff;
+        }
+        .system-alert .alert-title {
+            color: #4a9eff;
+            font-size: 0.8rem;
+            margin-bottom: 0.5rem;
+        }
+        .title-screen {
+            text-align: center;
+        }
+        .title-screen h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 2rem;
+            background: linear-gradient(135deg, #ff6b9d, #ffd700);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+        .victory-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.8rem;
+            background: linear-gradient(135deg, #ffd700, #ff6b9d, #ffd700);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-align: center;
+        }
+        .typewriter { overflow: hidden; }
+        .moving-btn {
+            transition: transform 0.2s ease;
+        }
+    </style>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js" type="text/javascript"></script>
+  <script src="/_sdk/935a53bc2e11fb8d.data_sdk.js" type="text/javascript" integrity="sha512-qr2oyPnEys1WebcOABaRh6hG77r5PWpqeWW6JTKbRJqly/INsfBi31CVNlTmHqjgeLpkVmmHZJUdxSx/32tOFQ=="></script>
+  <script src="/_sdk/7831c9b82769a23f.resizing_sdk.js" type="text/javascript" integrity="sha512-8T/qhF3yB5dtqHof6yvY2492zFsme1nYV1+FuXfYvPz63uo2L30fnKiOabmH0Sl3qhplMLgxjytDR8IvycRwKQ=="></script>
+ </head>
+ <body data-template-id="__page-root" class="w-full">
+  <div class="game-container" id="game">
+   <!-- Consequence Overlay -->
+   <div id="consequence-modal" class="stage" style="z-index: 2000; background: rgba(0,0,0,0.85); display: none; justify-content: center; align-items: center;">
+    <div class="system-alert max-w-sm w-full fade-in-up" style="border-color: #ef4444; box-shadow: 0 0 25px rgba(239,68,68,0.4);">
+     <div class="alert-title" style="color: #ef4444;">
+      ⚡ 惩罚 / Consequence
+     </div>
+     <p id="consequence-text" class="my-4 text-sm leading-relaxed"></p><button class="choice-btn" style="background: linear-gradient(135deg, #ef4444, #b91c1c); text-align: center;" onclick="closeConsequence()">重新选择 ↩</button>
+    </div>
+   </div><!-- HUD -->
+   <div class="hud" id="hud">
+    <div class="hud-item"><span>❤️ 爱意值</span>
+     <div class="bar-track">
+      <div class="love-bar" id="loveBar"></div>
+     </div>
+    </div>
+    <div class="hud-item"><span>🤪 笨蛋指数</span>
+     <div class="bar-track">
+      <div class="idiot-bar" id="idiotBar"></div>
+     </div>
+    </div>
+   </div><!-- Stage 0: Title -->
+   <div class="stage active" id="stage-0">
+    <div class="stage-bg" style="background: linear-gradient(135deg, #1a0a2e, #2d1b69, #1a0a2e);"></div>
+    <div class="stage-overlay" style="background: radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.6));"></div>
+    <div class="stage-content title-screen">
+     <div class="float-anim">
+      <h1 data-template-id="game-title" class="canva-text"></h1>
+     </div>
+     <p data-template-id="game-subtitle" class="canva-text" style="color: rgba(255,255,255,0.7); font-size: 0.9rem;"></p><button class="choice-btn" style="max-width:250px; text-align:center; margin-top:1.5rem;" onclick="startGame()"> <span data-template-id="start-btn" class="canva-text"></span> </button>
+    </div>
+   </div><!-- Stage 1: HelloTalk -->
+   <div class="stage" id="stage-1">
+    <div class="stage-bg"><img data-template-id="bg-stage1" class="canva-image w-full h-full object-cover" loading="lazy">
+    </div>
+    <div class="stage-overlay" style="background: rgba(10,5,30,0.75);"></div>
+    <div class="stage-content" id="s1-content">
+     <div class="system-alert fade-in-up" id="s1-alert">
+      <div class="alert-title">
+       [系统提示 / System Alert]
+      </div>
+      <p style="margin:0.8rem 0;">检测到来自远方的信号...<br>
+        是否接收 Eb 的好友申请？</p><button class="choice-btn" style="text-align:center;" onclick="s1Accept()">接受 ✓</button>
+     </div>
+     <div id="s1-quiz" style="display:none;" class="w-full flex flex-col items-center gap-3">
+      <div class="dialogue-box fade-in-up">
+       <div class="speaker">
+        Eb 💬
+       </div>
+       <div id="s1-dialogue"></div>
+      </div><button class="choice-btn fade-in-up" onclick="s1Answer('a')">🍔 A: 各种美食</button> <button class="choice-btn secondary fade-in-up" onclick="s1Answer('b')">🐒 B: 猴子如何抢香蕉</button> <button class="choice-btn fade-in-up" style="background:linear-gradient(135deg,#ff4500,#ff6b9d);" onclick="s1Answer('c')">😏 C: 笨蛋 Pingpong 向帅气的 Eb 讨教语言</button>
+     </div>
+     <div id="s1-result" style="display:none;" class="w-full flex flex-col items-center gap-3">
+      <div class="dialogue-box fade-in-up">
+       <div class="speaker">
+        Eb 💬
+       </div>
+       <div>
+        "虽然答对了，但选 C 才是标准答案！笨蛋指数 +10！"
+       </div>
+      </div>
+      <div style="color:#4ade80; font-weight:600;">
+       🏆 获得道具：HelloTalk 语言徽章 | ❤️ +10
+      </div><button class="choice-btn" style="max-width:200px;text-align:center;" onclick="goStage(2)">继续 →</button>
+     </div>
+    </div>
+   </div><!-- Stage 2: Mirror Garden -->
+   <div class="stage" id="stage-2">
+    <div class="stage-bg"><img data-template-id="bg-stage2" class="canva-image w-full h-full object-cover" loading="lazy">
+    </div>
+    <div class="stage-overlay" style="background: rgba(20,0,40,0.7);"></div>
+    <div class="stage-content">
+     <div class="dialogue-box fade-in-up" style="margin-bottom:0.5rem;">
+      <div class="speaker">
+       📜 任务
+      </div>
+      <div>
+       找到隐藏着 Eb 第一次见到你照片时的回忆
+      </div>
+     </div>
+     <div class="flex gap-5 justify-center flex-wrap" id="s2-mirrors">
+      <div class="mirror-item" onclick="s2Tap(0)">
+       🏓
+      </div>
+      <div class="mirror-item" onclick="s2Tap(1)">
+       🔔
+      </div>
+      <div class="mirror-item pulse-anim" onclick="s2Tap(2)" style="border-color:#ffd700;">
+       ✨
+      </div>
+     </div>
+     <div id="s2-result" style="display:none;" class="w-full flex flex-col items-center gap-3">
+      <div class="dialogue-box fade-in-up">
+       <div class="speaker">
+        Eb 💬 (脸红中...)
+       </div>
+       <div id="s2-dialogue"></div>
+      </div><button class="choice-btn" onclick="s2React('shy')">😳 害羞地捂住脸</button> <button class="choice-btn secondary" onclick="s2React('cool')">😏 假装镇定，其实心里偷笑</button>
+     </div>
+     <div id="s2-final" style="display:none;" class="w-full flex flex-col items-center gap-3">
+      <div class="dialogue-box">
+       <div class="speaker">
+        Eb 💬
+       </div>
+       <div>
+        （温柔地笑了）无论你怎么反应，在我眼里都是最可爱的。
+       </div>
+      </div>
+      <div style="color:#ff6b9d; font-weight:600;">
+       ❤️ 爱意值 +20
+      </div><button class="choice-btn" style="max-width:200px;text-align:center;" onclick="goStage(3)">继续 →</button>
+     </div>
+    </div>
+   </div><!-- Stage 3: Stamp Office -->
+   <div class="stage" id="stage-3">
+    <div class="stage-bg"><img data-template-id="bg-stage3" class="canva-image w-full h-full object-cover" loading="lazy">
+    </div>
+    <div class="stage-overlay" style="background: rgba(30,20,10,0.8);"></div>
+    <div class="stage-content">
+     <div class="dialogue-box" style="margin-bottom:0.5rem;">
+      <div class="speaker">
+       📜 任务
+      </div>
+      <div>
+       修复破碎的公司印章（点击三块碎片）
+      </div>
+     </div>
+     <div class="flex gap-4 justify-center" id="s3-pieces">
+      <div class="stamp-piece" onclick="s3Collect(0)">
+       🔴
+      </div>
+      <div class="stamp-piece" onclick="s3Collect(1)">
+       🟡
+      </div>
+      <div class="stamp-piece" onclick="s3Collect(2)">
+       🔵
+      </div>
+     </div>
+     <div id="s3-tease" class="dialogue-box fade-in-up" style="display:none;">
+      <div class="speaker">
+       Eb 💬
+      </div>
+      <div id="s3-tease-text"></div>
+     </div>
+     <div id="s3-block" style="display:none;" class="w-full flex flex-col items-center gap-3">
+      <div class="system-alert">
+       <div class="alert-title">
+        [⚠️ 警告]
+       </div>
+       <p>Eb 干扰过多，是否使用特殊道具？</p><button class="choice-btn" style="text-align:center;" onclick="s3UseItem()">🎒 使用道具：叫他恶霸！</button>
+      </div>
+     </div>
+     <div id="s3-final" style="display:none;" class="w-full flex flex-col items-center gap-3">
+      <div class="dialogue-box">
+       <div class="speaker">
+        Eb 💬
+       </div>
+       <div>
+        "好好好，我是恶霸，不逗你了！让你盖好还不行吗~"
+       </div>
+      </div>
+      <div style="color:#4ade80; font-weight:600;">
+       🏆 修复好的印章 | 🤪 笨蛋指数 MAX！
+      </div><button class="choice-btn" style="max-width:200px;text-align:center;" onclick="goStage(4)">继续 →</button>
+     </div>
+    </div>
+   </div><!-- Stage 4: Midnight Gaming -->
+   <div class="stage" id="stage-4">
+    <div class="stage-bg"><img data-template-id="bg-stage4" class="canva-image w-full h-full object-cover" loading="lazy">
+    </div>
+    <div class="stage-overlay" style="background: rgba(0,0,20,0.7);"></div>
+    <div class="stage-content">
+     <div style="color:rgba(255,255,255,0.6);font-size:0.8rem;align-self:flex-end;" id="s4-clock">
+      🕐 01:00 AM
+     </div>
+     <div class="dialogue-box" style="margin-bottom:0.5rem;">
+      <div class="speaker">
+       🌙 深夜时光
+      </div>
+      <div>
+       收集漂浮的记忆光球...
+      </div>
+     </div>
+     <div class="flex gap-4 justify-center flex-wrap" id="s4-orbs">
+      <div class="orb" onclick="s4Collect(0)">
+       🔮
+      </div>
+      <div class="orb" onclick="s4Collect(1)" style="animation-delay:0.5s;">
+       🔮
+      </div>
+      <div class="orb" onclick="s4Collect(2)" style="animation-delay:1s;">
+       🔮
+      </div>
+     </div>
+     <div id="s4-memory" class="dialogue-box" style="display:none;">
+      <div class="speaker">
+       💭 记忆
+      </div>
+      <div id="s4-memory-text"></div>
+     </div>
+     <div id="s4-final" style="display:none;" class="w-full flex flex-col items-center gap-3">
+      <div style="color:#ffd700; font-weight:600; font-size:1.1rem;">
+       ❤️ 爱意值满溢... 笨蛋指数消失了
+      </div><button class="choice-btn" style="max-width:200px;text-align:center;" onclick="goStage(5)">继续 →</button>
+     </div>
+    </div>
+   </div><!-- Stage 5: Word Bridge -->
+   <div class="stage" id="stage-5">
+    <div class="stage-bg"><img data-template-id="bg-stage5" class="canva-image w-full h-full object-cover" loading="lazy">
+    </div>
+    <div class="stage-overlay" style="background: rgba(0,10,30,0.7);"></div>
+    <div class="stage-content">
+     <div class="dialogue-box" style="margin-bottom:0.5rem;">
+      <div class="speaker">
+       📜 任务
+      </div>
+      <div>
+       选择描述 Eb 的真实词汇来搭建桥梁
+      </div>
+     </div>
+     <div class="flex gap-3 justify-center flex-wrap" id="s5-words">
+      <div class="word-block" onclick="s5Pick(this,'帅气')">
+       帅气
+      </div>
+      <div class="word-block" onclick="s5Pick(this,'真诚')">
+       真诚
+      </div>
+      <div class="word-block" onclick="s5Pick(this,'聪明')">
+       聪明
+      </div>
+      <div class="word-block" onclick="s5Pick(this,'笨蛋')">
+       笨蛋
+      </div>
+      <div class="word-block" onclick="s5Pick(this,'恶霸')">
+       恶霸
+      </div>
+      <div class="word-block" onclick="s5Pick(this,'坏蛋')">
+       坏蛋
+      </div>
+     </div>
+     <div id="s5-bridge" style="display:none; color:#4ade80; font-size:0.85rem;">
+      🌈 桥梁延伸中...
+     </div>
+     <div id="s5-result" style="display:none;" class="w-full flex flex-col items-center gap-3">
+      <div class="dialogue-box fade-in-up">
+       <div class="speaker">
+        Eb 💬 (得意地笑)
+       </div>
+       <div>
+        "天天喊我恶霸，其实我知道，在你心里我又是 Smart 又是 Handsome，对不对？本恶霸今天就勉为其难给你带路吧！"
+       </div>
+      </div><button class="choice-btn" style="max-width:200px;text-align:center;" onclick="goStage(6)">继续 →</button>
+     </div>
+    </div>
+   </div><!-- Stage 6: Ocean Storm -->
+   <div class="stage" id="stage-6">
+    <div class="stage-bg"><img data-template-id="bg-stage6" class="canva-image w-full h-full object-cover" loading="lazy">
+    </div>
+    <div class="stage-overlay" style="background: rgba(0,0,20,0.6);"></div>
+    <div class="stage-content">
+     <div style="color:#ff6b9d; font-weight:700; font-size:1.2rem; text-shadow:0 0 20px rgba(255,107,157,0.5);">
+      ⚔️ BOSS: 距离 (The Physical Distance)
+     </div>
+     <div id="s6-q1" class="w-full flex flex-col items-center gap-3">
+      <div class="dialogue-box">
+       <div class="speaker">
+        ❓ 问题 1
+       </div>
+       <div>
+        是什么让两个相隔遥远的人紧紧连在一起？
+       </div>
+      </div><button class="choice-btn" onclick="s6Answer(1,'a')">每天的陪伴、偏爱与毫无保留的沟通</button> <button class="choice-btn secondary" onclick="s6Answer(1,'b')">随机的运气</button>
+     </div>
+     <div id="s6-q2" style="display:none;" class="w-full flex flex-col items-center gap-3">
+      <div class="dialogue-box">
+       <div class="speaker">
+        ❓ 问题 2
+       </div>
+       <div>
+        为什么 Eb 总是坚定地选择 Rongrong？
+       </div>
+      </div><button class="choice-btn secondary" onclick="s6Answer(2,'a')">因为她很完美</button> <button class="choice-btn" onclick="s6Answer(2,'b')">因为她是独一无二的她——温柔、理解又可爱的老婆</button>
+     </div>
+     <div id="s6-victory" style="display:none;" class="w-full flex flex-col items-center gap-3">
+      <div style="color:#ffd700; font-weight:700; font-size:1.1rem;">
+       ✨ BOSS 被击败了！距离再也无法阻挡你们。
+      </div><button class="choice-btn" style="max-width:200px;text-align:center;" onclick="goStage(7)">继续 →</button>
+     </div>
+    </div>
+   </div><!-- Stage 7: Heart Gate -->
+   <div class="stage" id="stage-7">
+    <div class="stage-bg"><img data-template-id="bg-stage7" class="canva-image w-full h-full object-cover" loading="lazy">
+    </div>
+    <div class="stage-overlay" style="background: radial-gradient(ellipse at center, rgba(255,215,0,0.1), rgba(0,0,0,0.7));"></div>
+    <div class="stage-content">
+     <div style="font-size:3rem; margin-bottom:0.5rem;" class="float-anim">
+      🚪
+     </div>
+     <div class="dialogue-box">
+      <div class="speaker">
+       心之门 / Heart Gate
+      </div>
+      <div>
+       请输入只有陈佩蓉才知道的钥匙...
+      </div>
+     </div>
+     <div id="s7-keys" class="w-full flex flex-col gap-3 mt-3">
+      <div class="key-item" onclick="s7Pick('a')">
+       🗝️ 6个月的时光与未来
+      </div>
+      <div class="key-item" onclick="s7Pick('b')">
+       🗝️ 老公对老婆无限的爱
+      </div>
+      <div class="key-item" style="border-color:#ef4444; background:linear-gradient(135deg, rgba(239,68,68,0.2), rgba(255,107,157,0.2));" onclick="s7Pick('c')">
+       🗝️ 恶霸 Eb 每天的欺负
+      </div>
+     </div>
+     <div id="s7-open" style="display:none;" class="w-full flex flex-col items-center gap-3">
+      <div style="color:#ffd700; font-size:1.2rem; font-weight:700;">
+       🚪✨ 门缓缓打开了...
+      </div><button class="choice-btn" style="max-width:200px;text-align:center;" onclick="goStage(8)">走进去 →</button>
+     </div>
+    </div>
+   </div><!-- Stage 8: Sanctuary & Confession -->
+   <div class="stage" id="stage-8">
+    <div class="stage-bg"><img data-template-id="bg-stage8" class="canva-image w-full h-full object-cover" loading="lazy">
+    </div>
+    <div class="stage-overlay" style="background: radial-gradient(ellipse at center, rgba(255,107,157,0.1), rgba(10,0,20,0.8));"></div>
+    <div class="stage-content">
+     <div class="dialogue-box" style="border-color:rgba(255,215,0,0.5);">
+      <div class="speaker" style="color:#ffd700;">
+       Eb 💛 (真诚地)
+      </div>
+      <div id="s8-confession" class="typewriter"></div>
+     </div>
+     <div id="s8-next" style="display:none;"><button class="choice-btn" style="max-width:200px;text-align:center;" onclick="goStage(9)">继续 →</button>
+     </div>
+    </div>
+   </div><!-- Stage 9: Final Letter -->
+   <div class="stage" id="stage-9">
+    <div class="stage-bg"><img data-template-id="bg-stage9" class="canva-image w-full h-full object-cover" loading="lazy">
+    </div>
+    <div class="stage-overlay" style="background: rgba(0,0,0,0.4);"></div>
+    <div class="stage-content">
+     <div style="font-size:2.5rem; cursor:pointer;" id="s9-envelope" onclick="s9Open()" class="float-anim">
+      💌
+     </div>
+     <div id="s9-letter" style="display:none;" class="w-full flex flex-col items-center gap-4">
+      <div class="letter-box fade-in-up">
+       <p style="font-weight:700; color:#8b4513;">给最爱的蓉蓉 (Lao po)：</p>
+       <p>谢谢你走进我的生命里。</p>
+       <p>无论是玩游戏、看剧，还是那些聊到深夜的时光，有你的每一天，都充满了意义。</p>
+       <p>无论距离有多远，请记住——</p>
+       <p style="font-weight:700; color:#d4145a;">我的心一直属于你，从现在到永远。</p>
+       <p style="text-align:right; font-style:italic;">—— 你的老公 Eb ❤️</p>
+      </div><button class="choice-btn fade-in-up" onclick="s9End('a')">💍 "我愿意，和你一起继续写属于我们的故事。"</button> <button class="choice-btn secondary fade-in-up" onclick="s9End('b')">😜 "我愿意！（虽然你依然是个恶霸）"</button>
+     </div>
+    </div>
+   </div><!-- Victory Screen -->
+   <div class="stage" id="stage-victory">
+    <div class="stage-bg" style="background: linear-gradient(135deg, #1a0a2e, #4a1942, #2d1b69);"></div>
+    <div class="stage-overlay" style="background: radial-gradient(ellipse at center, rgba(255,215,0,0.15), transparent);"></div>
+    <div class="stage-content" style="text-align:center;">
+     <div class="victory-title fade-in-up">
+      ✨ HAPPY 6-MONTH ANNIVERSARY &amp; BEYOND ✨
+     </div>
+     <p style="color:rgba(255,255,255,0.8); margin-top:1rem;" class="fade-in-up">To Be Continued... ❤️</p>
+     <div style="font-size:3rem; margin-top:1rem;" class="float-anim">
+      💖🎆🌹
+     </div>
+    </div>
+   </div>
+  </div>
+  <div class="particles-container" id="particles"></div>
+  <script src="/_sdk/25045d9a217df38c.editing_sdk.js" integrity="sha512-P8YtOp9+8xclRi4/Fv8cdNbmryoIvT0A/M6Eaz/llWBrptNsVI19w8SO7I6hRSR55YnKh3INPLkF54kPEXuB5A=="></script>
+  <script>
+        let lovePoints = 0, idiotPoints = 0, currentStage = 0;
+        let consequenceCallback = null;
+
+        function showConsequence(text, cb) {
+            document.getElementById('consequence-text').innerHTML = text;
+            document.getElementById('consequence-modal').style.display = 'flex';
+            consequenceCallback = cb;
+        }
+
+        function closeConsequence() {
+            document.getElementById('consequence-modal').style.display = 'none';
+            if (consequenceCallback) consequenceCallback();
+        }
+
+        function updateHUD() {
+            document.getElementById('loveBar').style.width = Math.min(lovePoints, 100) + '%';
+            document.getElementById('idiotBar').style.width = Math.min(idiotPoints, 100) + '%';
+        }
+
+        function goStage(n) {
+            document.querySelectorAll('.stage').forEach(s => s.classList.remove('active'));
+            document.getElementById('stage-' + n).classList.add('active');
+            currentStage = n;
+            if (n >= 5) {
+                document.getElementById('hud').style.display = 'none';
+            }
+            if (n === 8) setTimeout(s8Start, 500);
+        }
+
+        function startGame() { goStage(1); }
+
+        // Stage 1
+        function s1Accept() {
+            document.getElementById('s1-alert').style.display = 'none';
+            document.getElementById('s1-quiz').style.display = 'flex';
+            typeText('s1-dialogue', '哼，让我看看是哪只小猴子 (Monkey) 正在学语言？既然来了，先回答问题：我们第一次聊天时，聊得最多的是什么？');
+        }
+        function s1Answer(c) {
+            if (c === 'c') {
+                lovePoints += 15; idiotPoints += 5; updateHUD();
+                document.getElementById('s1-quiz').style.display = 'none';
+                document.getElementById('s1-result').style.display = 'flex';
+            } else if (c === 'a') {
+                lovePoints = Math.max(0, lovePoints - 5);
+                idiotPoints += 10;
+                updateHUD();
+                showConsequence('Eb 💬: "啊？就知道吃！满脑子都是汉堡！🍔 难道帅气的语言导师 Eb 还没有汉堡吸引人吗？你这个大吃货！罚你认真再选一次！"<br><br><span class="text-rose-400">💔 爱意值 -5<br>🤪 笨蛋指数 +10</span>', () => {});
+            } else {
+                lovePoints = Math.max(0, lovePoints - 10);
+                idiotPoints += 25;
+                updateHUD();
+                showConsequence('Eb 💬: "哼，你个小猴子 🐒 果然还想抢香蕉！我们第一次聊天明明是在讨教语言！你是不是脑子里只有香蕉啦？罚你面壁思过 3 秒钟重新选！"<br><br><span class="text-rose-400">💔 爱意值 -10<br>🤪 笨蛋指数 +25</span>', () => {});
+            }
+        }
+
+        // Stage 2
+        let s2Count = 0;
+        function s2Tap(i) {
+            const mirrors = document.getElementById('s2-mirrors').children;
+            if (i === 0) {
+                lovePoints = Math.max(0, lovePoints - 5);
+                updateHUD();
+                showConsequence('Eb 💬: "乒乓球拍？🏓 怎么，大半夜你想跟我打乒乓球决一死战吗？我是让你找回忆，不是找运动器材！小笨蛋！"<br><br><span class="text-rose-400">💔 爱意值 -5</span>', () => {});
+                return;
+            }
+            if (i === 1) {
+                lovePoints = Math.max(0, lovePoints - 5);
+                updateHUD();
+                showConsequence('Eb 💬: "铃铛？🔔 叮叮当当的，你是在用铃铛呼唤哪只迷路的小猴子起床吗？快去找真正的魔法回忆！"<br><br><span class="text-rose-400">💔 爱意值 -5</span>', () => {});
+                return;
+            }
+            mirrors[i].classList.add('found');
+            mirrors[i].style.pointerEvents = 'none';
+            s2Count++;
+            document.getElementById('s2-mirrors').style.display = 'none';
+            document.getElementById('s2-result').style.display = 'flex';
+            typeText('s2-dialogue', '等一下... 当时没人告诉我，和我聊天的人居然这么漂亮啊？我的心跳直接漏了一拍。');
+        }
+        function s2React(type) {
+            document.getElementById('s2-result').style.display = 'none';
+            document.getElementById('s2-final').style.display = 'flex';
+            lovePoints += 20; updateHUD();
+        }
+
+        // Stage 3
+        let s3Count = 0;
+        const s3Teases = [
+            '严谨工作中的陈佩蓉居然把盖章搞砸了？哈哈哈！',
+            '你是怎么做到的，Pingpong？桌面是铁做的吗？',
+            '真不愧是我的 Little Eb (小Eb)，笨得这么可爱！'
+        ];
+        function s3Collect(i) {
+            const pieces = document.getElementById('s3-pieces').children;
+            pieces[i].classList.add('collected');
+            pieces[i].style.pointerEvents = 'none';
+            document.getElementById('s3-tease').style.display = 'block';
+            document.getElementById('s3-tease-text').textContent = s3Teases[i];
+            idiotPoints += 15; updateHUD();
+            s3Count++;
+            if (s3Count >= 3) {
+                setTimeout(() => {
+                    document.getElementById('s3-tease').style.display = 'none';
+                    document.getElementById('s3-pieces').style.display = 'none';
+                    document.getElementById('s3-block').style.display = 'flex';
+                }, 800);
+            }
+        }
+        function s3UseItem() {
+            document.getElementById('s3-block').style.display = 'none';
+            document.getElementById('s3-final').style.display = 'flex';
+            idiotPoints = 100; updateHUD();
+        }
+
+        // Stage 4
+        let s4Count = 0;
+        const s4Memories = [
+            '明明眼睛都快闭上了，却舍不得说晚安。',
+            '每天只要和你聊着天，好像永远都有说不完的话。',
+            '一起看剧、一起玩游戏、一起聊到深夜……那是我一天中最期待的时光。'
+        ];
+        const s4Times = ['01:00 AM', '02:30 AM', '04:00 AM'];
+        function s4Collect(i) {
+            const orbs = document.getElementById('s4-orbs').children;
+            orbs[i].classList.add('collected');
+            orbs[i].style.pointerEvents = 'none';
+            orbs[i].textContent = '✓';
+            document.getElementById('s4-memory').style.display = 'block';
+            document.getElementById('s4-memory-text').textContent = s4Memories[i];
+            document.getElementById('s4-clock').textContent = '🕐 ' + s4Times[i];
+            s4Count++;
+            lovePoints += 15; updateHUD();
+            if (s4Count >= 3) {
+                setTimeout(() => {
+                    lovePoints = 100; updateHUD();
+                    document.getElementById('s4-memory').style.display = 'none';
+                    document.getElementById('s4-orbs').style.display = 'none';
+                    document.getElementById('s4-final').style.display = 'flex';
+                }, 1000);
+            }
+        }
+
+        // Stage 5
+        let s5Picks = [];
+        const s5Correct = ['帅气','真诚','聪明','恶霸'];
+        function s5Pick(el, word) {
+            if (s5Picks.includes(word)) return;
+            if (!s5Correct.includes(word)) {
+                lovePoints = Math.max(0, lovePoints - 10);
+                updateHUD();
+                showConsequence(`Eb 💬: "哼，桥还没搭好，你居然选了‘${word}’！本恶霸才不是坏蛋笨蛋，惩罚扣除爱意值！"<br><br><span class="text-rose-400">💔 爱意值 -10</span>`, () => {});
+                return;
+            }
+            el.classList.add('selected');
+            s5Picks.push(word);
+            document.getElementById('s5-bridge').style.display = 'block';
+            if (s5Picks.length >= 4 && s5Correct.every(w => s5Picks.includes(w))) {
+                setTimeout(() => {
+                    document.getElementById('s5-words').style.display = 'none';
+                    document.getElementById('s5-bridge').style.display = 'none';
+                    document.getElementById('s5-result').style.display = 'flex';
+                }, 600);
+            }
+        }
+
+        // Stage 6
+        function s6Answer(q, a) {
+            if (q === 1) {
+                if (a === 'a') {
+                    document.getElementById('s6-q1').style.display = 'none';
+                    document.getElementById('s6-q2').style.display = 'flex';
+                } else {
+                    lovePoints = Math.max(0, lovePoints - 15);
+                    updateHUD();
+                    showConsequence('💥 BOSS 【距离】释放了技能【宿命感虚无】！<br><br>Eb 💬: "老婆，我们的相遇绝不仅是靠随机的运气，那是我们用心守护、坚定双向奔赴的结果。重新选一次！"<br><br><span class="text-rose-400">💔 爱意值 -15</span>', () => {});
+                }
+            } else {
+                if (a === 'b') {
+                    document.getElementById('s6-q2').style.display = 'none';
+                    document.getElementById('s6-victory').style.display = 'flex';
+                } else {
+                    lovePoints = Math.max(0, lovePoints - 15);
+                    updateHUD();
+                    showConsequence('💥 BOSS 【距离】释放了技能【完美枷锁】！<br><br>Eb 💬: "完美太遥远啦。我坚定选择你并不是因为完美，而是因为你是那个独一无二、最真实的陈佩蓉！再试一次！"<br><br><span class="text-rose-400">💔 爱意值 -15</span>', () => {});
+                }
+            }
+        }
+
+        // Stage 7
+        function s7Pick(k) {
+            if (k === 'c') {
+                showConsequence('Eb 💬: "虽然这也确实是事实啦……但你居然把本恶霸的“欺负”当成开门钥匙！你是多喜欢被我欺负呀？罚你念三遍“老公全世界最帅”重新选！"😜', () => {});
+                return;
+            }
+            document.getElementById('s7-keys').style.display = 'none';
+            document.getElementById('s7-open').style.display = 'flex';
+        }
+
+        // Stage 8
+        function s8Start() {
+            const text = '蓉蓉，你总是说我是个恶霸 (Bully)，说我喜欢逗你、欺负你。\n\n但你不知道的是……隔着这么远的距离，每当我看到你被我逗笑、看到你叫我笨蛋或者恶霸的时候，那是我离你最近的时刻。\n\n你性格温柔、善良、懂事又可爱。能遇到你，是我最幸运的事。\n\n我所有的捉弄，不过是想在这漫长的距离里，紧紧握住你的手。';
+            typeText('s8-confession', text, () => {
+                document.getElementById('s8-next').style.display = 'block';
+            });
+        }
+
+        // Stage 9
+        function s9Open() {
+            document.getElementById('s9-envelope').style.display = 'none';
+            document.getElementById('s9-letter').style.display = 'flex';
+        }
+        function s9End(choice) {
+            spawnParticles();
+            setTimeout(() => goStage('victory'), 1500);
+        }
+
+        // Utilities
+        function typeText(elId, text, cb) {
+            const el = document.getElementById(elId);
+            el.textContent = '';
+            let i = 0;
+            const interval = setInterval(() => {
+                el.textContent += text[i];
+                i++;
+                if (i >= text.length) { clearInterval(interval); if (cb) cb(); }
+            }, 30);
+        }
+
+        function spawnParticles() {
+            const container = document.getElementById('particles');
+            const emojis = ['❤️','🌹','✨','💖','🎆','💕','🎉'];
+            for (let i = 0; i < 40; i++) {
+                const p = document.createElement('div');
+                p.className = 'particle';
+                p.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                p.style.left = Math.random() * 100 + '%';
+                p.style.top = Math.random() * 100 + '%';
+                p.style.fontSize = (1 + Math.random() * 2) + 'rem';
+                p.style.animationDelay = Math.random() * 1.5 + 's';
+                container.appendChild(p);
+            }
+            setTimeout(() => container.innerHTML = '', 3000);
+        }
+
+        updateHUD();
+    </script>
+ </body>
+</html>
